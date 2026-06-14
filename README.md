@@ -15,7 +15,6 @@ Code_STM32/
 │   └── startup_stm32f407.c
 ├── stm32f407.ld          # Linker script file specifying memory layout
 ├── Makefile.mak          # Makefile for building the project
-├── Ghi chú.txt           # Personal project notes
 └── README.md             # Instructions file (this file)
 ```
 ## How to use this repository
