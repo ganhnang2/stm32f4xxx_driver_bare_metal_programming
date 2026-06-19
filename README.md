@@ -1,11 +1,21 @@
-# STM32F4xx DRIVER DEVELOPEMENT
+# STM32F4xx PERIPHERAL CONFIGURATION 
+
+## Description 
+This repository is dedicated to learning how to configure, control, and use the internal peripherals of the **STM32F407 (ARM Cortex-M4)** microcontroller. 
+Unlike using heavy abstractions such as STM32Cube HAL/LL, the focus here is on **bare-metal / register-level programming** using CMSIS headers. This approach provides a deep understanding of:
+- **Peripheral Registers**: Directly configuring control, status, and data registers of STM32F4 peripherals.
+- **Clock Tree Configuration**: Understanding how to enable and route clock signals to different peripheral buses (AHB, APB).
+- **Interrupts & Event Handling**: Writing and configuring custom Interrupt Service Routines (ISRs) via NVIC.
+- **Data Transfer Mechanisms**: Implementing polling, interrupts, and high-speed DMA (Direct Memory Access).
+- **Sensors and External Interfaces**: Interfacing with hardware modules (like the HC-SR04 ultrasonic sensor) using input capture.
+- **Build System and Debugging**: Gaining full control over compilation, linking (using custom linker scripts and startup code), and debugging with OpenOCD + GDB (including Semihosting).
 
 ## Directory Structure
 
 ```text
-Code_STM32/
+Learning_peripheral/
 ├── build/                # Contains build outputs (.elf, object files...)
-├── Code_ESP32/           # Source code for ESP32 (if used)
+├── CMISIS/               # Cortex Microcontroller Software Interface Standard library files
 ├── driver/               # Contains user-written driver libraries for the microcontroller
 │   ├── inc/              # Contains driver header files (.h)
 │   └── src/              # Contains driver source files (.c)
