@@ -193,8 +193,6 @@ int _execve(char *name, char **argv, char **env)
     return -1;
 }
 
-
-
 /**
    _sbrk
    Increase program data space. Malloc and related functions depend on this

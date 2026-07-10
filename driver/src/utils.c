@@ -77,3 +77,20 @@ void enable_external_clock(void)
 	// Wait until system clock is ready
 	while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_HSE);
 }
+
+void enter_sleep_mode(void)
+{
+	// Cortex system control register
+	// 0: sleep
+	// 1: deep sleep (Depending on bit PDDS in PWR_CR, it will be Standby or Stop mode)
+	SCB->SCR &= ~(1 << SCB_SCR_SLEEPDEEP_Pos);			
+
+	// SLEEPONEXIT: Indicates sleep-on-exit when returning from handler
+	// mode to thread mode:
+	// 0: do not sleep when returning to thread mode. 
+	// 1: enter sleep, or deep sleep, on return from an ISR.
+	SCB->SCR &= ~(1 << SCB_SCR_SLEEPONEXIT_Pos); 
+
+	__DSB (); 	// Ensure that the Last store takes effect 
+	__WFI (); 	// Switch processor into the sleep mode 
+}

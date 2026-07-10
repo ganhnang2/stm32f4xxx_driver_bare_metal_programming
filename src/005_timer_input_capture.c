@@ -1,5 +1,5 @@
 /*
-	Measure tthe period of the input waveform by using input capture of Timerx peripheral
+	Measure the period of the input waveform by using input capture of Timerx peripheral
 */
 
 #include "stm32f407xx.h"

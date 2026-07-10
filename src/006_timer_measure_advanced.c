@@ -129,7 +129,7 @@ void Timer4_Init()
 	// Enable update and capture/compare 1 interrupt
 	TIM4->DIER |= (1 << TIM_DIER_CC1IE_Pos) | (1 << TIM_DIER_UIE_Pos);
 	
-	// Set URS bit: Only allow the UIF interrupt when the Counter actually overflows naturallys
+	// Set URS bit: Only allow the UIF interrupt when the Counter actually overflows naturally
 	TIM4->CR1 |= (1 << TIM_CR1_URS_Pos);
 	
 	// Enable counter

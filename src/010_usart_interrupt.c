@@ -1,0 +1,96 @@
+/*
+	This program has instructed to configure UART protocol to interface with computer through CH340
+	Programming method: Interrupt
+
+	Source: Nguyen Hai Nam
+*/
+
+#include "stm32f4xx_usart.h"
+#include "stm32f407xx.h"
+#include "core_cm4.h"
+#include "utils.h" 				// Call enable_external_clock() function
+#include <string.h>
+#include <stdio.h>
+
+USART_Handle_t USARTHandle;
+volatile uint8_t buffer[] = "Hello. This is a message from STM32!\r\n";
+volatile uint8_t rcvBuffer[100];
+
+void GPIOUSART_Init()
+{
+	/***********************GPIO Initialization for USART 1*********************/
+	// PB.6 = AF7 (USART1_TX), PB.7 = AF7 (USART1_RX)
+	// Enable peripheral clock
+	RCC->AHB1ENR |= (1 << RCC_AHB1ENR_GPIOBEN_Pos);
+	
+	// Choose alternate function for GPIO
+	GPIOB->MODER &= ~(0x03 << 12);
+	GPIOB->MODER |= (0x02 << 12);
+	GPIOB->MODER &= ~(0x03 << 14);
+	GPIOB->MODER |= (0x02 << 14);
+	
+	// Select alternate function
+	GPIOB->AFR[0] &= ~(0x0F << 24);
+	GPIOB->AFR[0] |= (0x07 << 24);		// AF7 for PB6
+	
+	GPIOB->AFR[0] &= ~(0x0F << 28);
+	GPIOB->AFR[0] |= (0x07 << 28);    	// AF7 for PB7
+	
+	// Configure the speed, output type, pullup-pulldown	
+	// Output push-pull
+	GPIOB->OTYPER &= ~((1 << 6) | (1 << 7));
+	
+	// Speed: Very High
+	GPIOB->OSPEEDR &= ~((0x03 << 12) | (0x03 << 14));
+	GPIOB->OSPEEDR |= (0x03 << 12) | (0x03 << 14);
+	
+	// No pull-up, pull-down
+	GPIOB->PUPDR &= ~((0x03 << 12) | (0x03 << 14));	
+}
+
+void USART1_Init()
+{
+	// Enable UART 1 clock
+	RCC->APB2ENR |= (1 << RCC_APB2ENR_USART1EN_Pos);
+	
+	USARTHandle.USARTx = USART1;
+	USARTHandle.config.baudrate = 9600;
+	USARTHandle.config.oversampling8 = 0;
+	USARTHandle.config.frequency = 8000000UL;
+	USART_Init(&USARTHandle);
+}
+
+void USART1_IRQHandler(void)
+{
+	USART_IRQHandling(&USARTHandle);
+}
+
+int main()
+{
+	/******************************Inits*************************/
+	// Select system clock (SYSCLK) USART clock source of USART1
+	enable_external_clock();
+	
+	GPIOUSART_Init();
+	
+	// Enable UART 1 clock
+	RCC->APB2ENR |= (1 << RCC_APB2ENR_USART1EN_Pos);
+	
+	// Initialize USART
+	USART1_Init();
+	
+	// Enable the interrupt
+	NVIC_SetPriority(USART1_IRQn, 0);
+	NVIC_EnableIRQ(USART1_IRQn);
+
+	/****************************Loop*************************/
+	uint8_t rxState = 0;
+	while(1)
+	{
+		if (rxState == 0)
+		{
+			USART_Write(USART1, (uint8_t*)rcvBuffer, strlen((char*)rcvBuffer));
+		}
+		rxState = USART_Read_IT(&USARTHandle, (uint8_t*)rcvBuffer, 100);
+	}
+}
