@@ -62,41 +62,189 @@
 #include "stm32f407xx.h"
 #include "core_cm4.h"
 
+/**
+ * @defgroup USART_State_Flags USART State Flags
+ * @brief    The flag state of USART peripheral
+ * @{
+ */
+#define USART_STATE_IDLE        		0  					/*!< USART is free */
+#define USART_STATE_BUSY        		1  					/*!< USART is busy */
+/**
+ * @}
+ */
+ 
+#define USART_TX_MODE					0
+#define USART_RX_MODE					1
+
+/**
+ * @brief  						- USART Handle Structure definition
+ */
 typedef struct {
-	USART_TypeDef* USARTx;
-	uint8_t* pTxBuffer;
-	uint8_t* pRxBuffer;
-	uint32_t TxLen;
-	uint32_t RxLen;
-	uint8_t TxState;
-	uint8_t RxState;
+	USART_TypeDef* USARTx;					/*!< Pointer to USART registers base address */
+	uint8_t* pTxBuffer;						/*!< Pointer to TX buffer */
+	uint8_t* pRxBuffer;						/*!< Pointer to RX buffer */
+	uint32_t TxLen;							/*!< Length of data to be transmitted */
+	uint32_t RxLen;							/*!< Length of data to be received */
+	uint8_t TxState;						/*!< Current TX state */
+	uint8_t RxState;						/*!< Current RX state */
 	struct {
-		uint32_t baudrate;
-		uint32_t frequency;
-		uint8_t oversampling8;
-	} config;
+		uint32_t baudrate;					/*!< Baud rate configuration */
+		uint32_t frequency;					/*!< Clock frequency */
+		uint8_t oversampling8;				/*!< Oversampling mode (8 or 16) */
+	} config;								/*!< USART configuration structure */
 }USART_Handle_t;
 
-/**********************************Intis*****************************************/
+/**********************************Inits*****************************************/
+
+/**
+ * @brief  						- Configure the Baud Rate register.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  baudrate 			- Baud rate value.
+ *
+ * @return 						- None
+ */
 void USART_Set_Baud_Rate(USART_Handle_t* pUSARTHandle, uint32_t baudrate);
+
+/**
+ * @brief  						- Initialize the USART peripheral.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART_Init(USART_Handle_t* pUSARTHandle);
-void USART1_DMA_Init(USART_Handle_t* pUSARTHandle);		// Configure DMA mode only for USART1
+
+/**
+ * @brief  						- Configure DMA mode only for USART1.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
+void USART1_DMA_Init(USART_Handle_t* pUSARTHandle);
 
 /****************************Transfer data**************************************/
-// Polling
+
+/**
+ * @brief  						- Write data by using Polling method.
+ *
+ * @note   						- Blocks until all bytes are sent.
+ *
+ * @param  USARTx 				- Pointer to USART registers base address.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
 void USART_Write(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes);
+
+/**
+ * @brief  						- Read data by using Polling method.
+ *
+ * @note   						- Blocks until bytes are received or termination character is found.
+ *
+ * @param  USARTx 				- Pointer to USART registers base address.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
 void USART_Read(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes);
 
-// Interrupt-driven
-uint8_t USART_Write_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
-uint8_t USART_Read_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
 
-// DMA (Only USART1)
-uint8_t USART_Write_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
-uint8_t USART_Read_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
+/**
+ * @brief  						- Write data by using Interrupt-driven method.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
+void USART_Write_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
+
+/**
+ * @brief  						- Read data by using Interrupt-driven method.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
+void USART_Read_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
+
+/**
+ * @brief  						- Write data by using DMA (Direct Memory Access).
+ *
+ * @note   						- Only USART1 is supported for DMA in this driver.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
+void USART_Write_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
+
+/**
+ * @brief  						- Read data by using DMA (Direct Memory Access).
+ *
+ * @note   						- Only USART1 is supported for DMA in this driver.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
+void USART_Read_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes);
+
+/**
+ * @brief  						- Get the state of USART conversion.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  mode					- Tx/Rx mode (e.g., USART_TX_MODE, USART_RX_MODE)
+ *
+ * @return 						- The current state of the USART (e.g., USART_STATE_IDLE, USART_STATE_BUSY)
+ */
+uint8_t USART_Get_State(USART_Handle_t *pUSARTHandle, uint8_t mode);
 
 /******************************Interrupt Handling******************************/
+
+/**
+ * @brief  						- Interrupt handling for USART TX/RX.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART_IRQHandling(USART_Handle_t *pUSARTHandle);
+
+/**
+ * @brief  						- Interrupt handling for USART1 DMA.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle);
 
 #endif

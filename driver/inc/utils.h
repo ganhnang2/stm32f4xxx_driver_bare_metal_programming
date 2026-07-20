@@ -8,6 +8,9 @@
 #include "stm32f407xx.h"
 #include "core_cm4.h"
 
+#define ENABLE		1
+#define DISABLE		0
+
 // External clock: 8MHz
 #define EXTERNAL_CLOCK				8000000UL
 
@@ -24,6 +27,7 @@ void delay_us(uint16_t us);
 // Choose the exeternal clock as system clock
 void enable_external_clock(void);
 
+// 
 void enable_PLL_clock(void);
 
 // Enter CPU to the sleep mode

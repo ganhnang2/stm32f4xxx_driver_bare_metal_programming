@@ -1,8 +1,18 @@
 #include "stm32f4xx_usart.h"
 
-static void send(USART_Handle_t *pUSARTHandle);
-static void receive(USART_Handle_t *pUSARTHandle);
+static void __USART_Send(USART_Handle_t *pUSARTHandle);
+static void __USART_Receive(USART_Handle_t *pUSARTHandle);
 
+/**
+ * @brief  						- Configure the Baud Rate register.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  baudrate 			- Baud rate value.
+ *
+ * @return 						- None
+ */
 void USART_Set_Baud_Rate(USART_Handle_t* pUSARTHandle, uint32_t baudrate)
 {
 	uint32_t mantissa, fraction;
@@ -44,10 +54,44 @@ void USART_Set_Baud_Rate(USART_Handle_t* pUSARTHandle, uint32_t baudrate)
 	pUSARTHandle->USARTx->BRR |= (fraction << USART_BRR_DIV_Fraction_Pos);
 }
 
-// Initialize the configuration to USART peripheral
+/**
+ * @brief  						- Initialize the USART peripheral.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART_Init(USART_Handle_t* pUSARTHandle)
 {
 	/******************************USART*********************************/
+	// USART clock enable
+	if (pUSARTHandle->USARTx == USART1)
+	{
+		RCC->APB2ENR |= (1 << RCC_APB2ENR_USART1EN_Pos);
+	}
+	else if (pUSARTHandle->USARTx == USART2)
+	{
+		RCC->APB1ENR |= (1 << RCC_APB1ENR_USART2EN_Pos);
+	}
+	else if (pUSARTHandle->USARTx == USART3)
+	{
+		RCC->APB1ENR |= (1 << RCC_APB1ENR_USART3EN_Pos);
+	}
+	else if (pUSARTHandle->USARTx == UART4)
+	{
+		RCC->APB1ENR |= (1 << RCC_APB1ENR_UART4EN_Pos);
+	}
+	else if (pUSARTHandle->USARTx == UART5)
+	{
+		RCC->APB1ENR |= (1 << RCC_APB1ENR_UART5EN_Pos);
+	}
+	else if (pUSARTHandle->USARTx == USART6)
+	{
+		RCC->APB2ENR |= (1 << RCC_APB2ENR_USART6EN_Pos);
+	}
+	
 	// Disable USART
 	pUSARTHandle->USARTx->CR1 &= ~(1 << USART_CR1_UE_Pos);
 	
@@ -75,6 +119,10 @@ void USART_Init(USART_Handle_t* pUSARTHandle)
 		pUSARTHandle->USARTx->CR1 &= ~(1 << USART_CR1_OVER8_Pos);
 	}
 	
+	// USART is free
+	pUSARTHandle->TxState = USART_STATE_IDLE;
+	pUSARTHandle->RxState = USART_STATE_IDLE;
+	
 	// Set baud rate value to BRR register
 	USART_Set_Baud_Rate(pUSARTHandle, pUSARTHandle->config.baudrate);
 	
@@ -85,7 +133,15 @@ void USART_Init(USART_Handle_t* pUSARTHandle)
 	pUSARTHandle->USARTx->CR1 |= (1 << USART_CR1_UE_Pos);
 }
 
-// DMA configuration
+/**
+ * @brief  						- Configure DMA mode only for USART1.
+ *
+ * @note   						- Only use DMA for USART1.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART1_DMA_Init(USART_Handle_t* pUSARTHandle)
 {
 	// NOTE: Only use DMA for USART1
@@ -144,7 +200,17 @@ void USART1_DMA_Init(USART_Handle_t* pUSARTHandle)
 	}
 }
 
-// Write data by using Polling method
+/**
+ * @brief  						- Write data by using Polling method.
+ *
+ * @note   						- Blocks until all bytes are sent.
+ *
+ * @param  USARTx 				- Pointer to USART registers base address.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
 void USART_Write(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes)
 {
 	int i;
@@ -161,7 +227,17 @@ void USART_Write(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes)
 	USARTx->SR &= ~(1 << USART_SR_TC_Pos);
 }
 
-// Read data by using Polling method
+/**
+ * @brief  						- Read data by using Polling method.
+ *
+ * @note   						- Blocks until bytes are received or termination character is found.
+ *
+ * @param  USARTx 				- Pointer to USART registers base address.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
 void USART_Read(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes)
 {
 	int i;
@@ -179,13 +255,23 @@ void USART_Read(USART_TypeDef *USARTx, uint8_t *buffer, uint32_t nBytes)
 	buffer[i] = '\0';
 }
 
-// Write data by using Interrupt-driven method
-uint8_t USART_Write_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
+/**
+ * @brief  						- Write data by using Interrupt-driven method.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
+void USART_Write_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
 {
 	uint8_t txState = pUSARTHandle->TxState;
-	if (txState != 1)
+	if (txState != USART_STATE_BUSY)
 	{
-		pUSARTHandle->TxState = 1;								// Set state to busy
+		pUSARTHandle->TxState = USART_STATE_BUSY;						// Set state to busy
 		pUSARTHandle->pTxBuffer = buffer;
 		pUSARTHandle->TxLen = nBytes;
 	
@@ -196,35 +282,51 @@ uint8_t USART_Write_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t n
 		// An interrupt will be initiated after data in DR has been sent. 
 		pUSARTHandle->USARTx->DR = *buffer;
 	}
-	
-	return txState;
 }
 
-// Read data by using Interrupr-driven method
-uint8_t USART_Read_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
+/**
+ * @brief  						- Read data by using Interrupt-driven method.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
+void USART_Read_IT(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
 {
 	uint8_t rxState = pUSARTHandle->RxState;
 	
-	if (rxState != 1)
+	if (rxState != USART_STATE_BUSY)
 	{
-		pUSARTHandle->RxState = 1;										// Set state to busy
+		pUSARTHandle->RxState = USART_STATE_BUSY;						// Set state to busy
 		pUSARTHandle->USARTx->CR1 |= (1 << USART_CR1_RXNEIE_Pos);		// Receive Register not empty interrupt
 		pUSARTHandle->pRxBuffer = buffer;
 		pUSARTHandle->RxLen = nBytes;
 	}
-	
-	return rxState;
 }
 
-// Write data by using DMA (Direct Memory Access)
-uint8_t USART_Write_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
+/**
+ * @brief  						- Write data by using DMA (Direct Memory Access).
+ *
+ * @note   						- Only USART1 is supported for DMA in this driver.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer to be transmitted.
+ * @param  nBytes 				- Number of bytes to be transmitted.
+ *
+ * @return 						- None
+ */
+void USART_Write_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
 {
 	uint8_t txState = pUSARTHandle->TxState;
 	
 	// NOTE: Only use DMA for USART1
-	if (txState != 1)
+	if (txState != USART_STATE_BUSY)
 	{
-		pUSARTHandle->TxState = 1;	
+		pUSARTHandle->TxState = USART_STATE_BUSY;	
 		pUSARTHandle->TxLen = nBytes;
 		pUSARTHandle->pTxBuffer = buffer;
 		
@@ -247,19 +349,27 @@ uint8_t USART_Write_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t 
 		// Enable DMA2 Stream 7
 		DMA2_Stream7->CR |= (1 << DMA_SxCR_EN_Pos);
 	}
-	
-	return txState;
 }
 
-// Read data by using DMA (Direct Memory Access)
-uint8_t USART_Read_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
+/**
+ * @brief  						- Read data by using DMA (Direct Memory Access).
+ *
+ * @note   						- Only USART1 is supported for DMA in this driver.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ * @param  buffer 				- Pointer to the data buffer where received data will be stored.
+ * @param  nBytes 				- Maximum number of bytes to receive.
+ *
+ * @return 						- None
+ */
+void USART_Read_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t nBytes)
 {
 	uint8_t rxState = pUSARTHandle->RxState;
 	
 	// NOTE: Only use DMA for USART1
-	if (rxState != 1)
+	if (rxState != USART_STATE_BUSY)
 	{	
-		pUSARTHandle->RxState = 1;	
+		pUSARTHandle->RxState = USART_STATE_BUSY;	
 		pUSARTHandle->RxLen = nBytes;
 		pUSARTHandle->pRxBuffer = buffer;
 		
@@ -281,13 +391,41 @@ uint8_t USART_Read_DMA(USART_Handle_t *pUSARTHandle, uint8_t *buffer, uint32_t n
 		// Enable DMA2 Stream 5
 		DMA2_Stream5->CR |= (1 << DMA_SxCR_EN_Pos);
 	}
-	
-	return rxState;
 }
 
-static void receive(USART_Handle_t *pUSARTHandle)
+/**
+ * @brief  						- Get the state of USART conversion.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- The current state of the USART (e.g., ADC_STATE_IDLE, ADC_STATE_BUSY)
+ */
+uint8_t USART_Get_State(USART_Handle_t *pUSARTHandle, uint8_t mode)
+{	
+	if (mode == USART_TX_MODE)
+	{
+		return pUSARTHandle->TxState;
+	}
+	else
+	{
+		return pUSARTHandle->RxState;
+	}
+}
+
+/**
+ * @brief  						- Internal helper to handle receiving data in Interrupt-driven mode.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure.
+ *
+ * @return 						- None
+ */
+static void __USART_Receive(USART_Handle_t *pUSARTHandle)
 {
-	if (pUSARTHandle->USARTx->SR & (1 << USART_SR_RXNE_Pos))								// Check RXNE flag 	
+	if (pUSARTHandle->USARTx->SR & (1 << USART_SR_RXNE_Pos))						// Check RXNE flag 	
 	{
 		*pUSARTHandle->pRxBuffer = pUSARTHandle->USARTx->DR;						// Reading DR clears the RXNE flag 
 		
@@ -298,14 +436,14 @@ static void receive(USART_Handle_t *pUSARTHandle)
 			{
 				// Add the NULL character
 				*pUSARTHandle->pRxBuffer = '\0';
-				pUSARTHandle->RxState = 0;											// Clear the flag RxState to indicate that RX is free
+				pUSARTHandle->RxState = USART_STATE_IDLE;							// Clear the flag RxState to indicate that RX is free
 				pUSARTHandle->USARTx->CR1 &= ~(1 << USART_CR1_RXNEIE_Pos);			// Disable RXNEIE interrupt
 			}
 		}
 		else
 		{
 			*pUSARTHandle->pRxBuffer = '\0';										// Add the NULL character
-			pUSARTHandle->RxState = 0;												// Clear the flag RxState to indicate that RX is complete
+			pUSARTHandle->RxState = USART_STATE_IDLE;								// Clear the flag RxState to indicate that RX is complete
 			pUSARTHandle->USARTx->CR1 &= ~(1 << USART_CR1_RXNEIE_Pos);				// Disable RXNEIE interrupt
 		}
 		
@@ -314,7 +452,16 @@ static void receive(USART_Handle_t *pUSARTHandle)
 	}
 }
 
-static void send(USART_Handle_t *pUSARTHandle)
+/**
+ * @brief  						- Internal helper to handle transmitting data in Interrupt-driven mode.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure.
+ *
+ * @return 						- None
+ */
+static void __USART_Send(USART_Handle_t *pUSARTHandle)
 {
 	if (pUSARTHandle->USARTx->SR & (1 << USART_SR_TXE_Pos))					// Check TXE flag 	
 	{
@@ -325,7 +472,7 @@ static void send(USART_Handle_t *pUSARTHandle)
 		}
 		else				// Transmission completes
 		{
-			pUSARTHandle->TxState = 0;										// Clear the flag TxState to indicate that TX is free
+			pUSARTHandle->TxState = USART_STATE_IDLE;						// Clear the flag TxState to indicate that TX is free
 			pUSARTHandle->USARTx->CR1 &= ~(1 << USART_CR1_TXEIE_Pos);		// Disable TXE interrupt
 		}
 		
@@ -333,6 +480,15 @@ static void send(USART_Handle_t *pUSARTHandle)
 	}
 }
 
+/**
+ * @brief  						- Interrupt handling for USART TX/RX.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART_IRQHandling(USART_Handle_t *pUSARTHandle)
 {
 	uint32_t temp1, temp2;
@@ -343,7 +499,7 @@ void USART_IRQHandling(USART_Handle_t *pUSARTHandle)
 	temp2 = pUSARTHandle->USARTx->CR1 & (1 << USART_CR1_TXEIE_Pos);
 	if (temp1 && temp2)
 	{
-		send(pUSARTHandle);
+		__USART_Send(pUSARTHandle);
 	}
 	
 	// Let's check RXNE flag
@@ -351,10 +507,19 @@ void USART_IRQHandling(USART_Handle_t *pUSARTHandle)
 	temp2 = pUSARTHandle->USARTx->CR1 & (1 << USART_CR1_RXNEIE_Pos);
 	if (temp1 && temp2)
 	{
-		receive(pUSARTHandle);
+		__USART_Receive(pUSARTHandle);
 	}
 }
 
+/**
+ * @brief  						- Interrupt handling for USART1 DMA.
+ *
+ * @note   						- None.
+ *
+ * @param  pUSARTHandle 		- Pointer to a USART_Handle_t structure that contains the configuration information for the specified USART.
+ *
+ * @return 						- None
+ */
 void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle)
 {
 	uint32_t temp1, temp2;
@@ -364,7 +529,7 @@ void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle)
 	temp2 = DMA2_Stream7->CR & (1 << DMA_SxCR_TCIE_Pos); 
 	if (temp1 && temp2)
 	{
-		pUSARTHandle->TxState = 0;						// Clear the flag TxState to indicate that TX is free
+		pUSARTHandle->TxState = USART_STATE_IDLE;		// Clear the flag TxState to indicate that TX is free
 		DMA2->HIFCR |= 1 << DMA_HIFCR_CTCIF7_Pos;		// writing 1 to the corresponding bit in the DMA_HIFCR register to clear the corresponding TCIF flag 
 		DMA2_Stream7->CR &= ~((1 << DMA_SxCR_TEIE_Pos) | (1 << DMA_SxCR_HTIE_Pos) | (1 << DMA_SxCR_TCIE_Pos));		// Disable interrupt
 		DMA2_Stream7->CR &= ~(1 << DMA_SxCR_EN_Pos);	// Disable DMA2_Stream7
@@ -386,9 +551,9 @@ void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle)
 		DMA2->HIFCR |= 1 << DMA_HIFCR_CTEIF7_Pos;		// writing 1 to the corresponding bit in the DMA_HIFCR register to clear the corresponding TCIF flag 
 		
 		// Transfer data again
-		if (pUSARTHandle->TxState == 1)
+		if (pUSARTHandle->TxState == USART_STATE_BUSY)
 		{
-			pUSARTHandle->TxState = 0;					// Clear the flag TxState to indicate that TX is free
+			pUSARTHandle->TxState = USART_STATE_IDLE;	// Clear the flag TxState to indicate that TX is free
 			USART_Write_DMA(pUSARTHandle, pUSARTHandle->pTxBuffer, pUSARTHandle->TxLen);
 		}
 	}
@@ -399,13 +564,13 @@ void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle)
 	temp2 = DMA2_Stream5->CR & (1 << DMA_SxCR_TCIE_Pos); 
 	if (temp1 && temp2)
 	{
-		pUSARTHandle->RxState = 0;						// Clear the flag TxState to indicate that TX is free
+		pUSARTHandle->RxState = USART_STATE_IDLE;		// Clear the flag TxState to indicate that TX is free
 		DMA2->HIFCR |= 1 << DMA_HIFCR_CTCIF5_Pos;		// writing 1 to the corresponding bit in the DMA_HIFCR register to clear the corresponding TCIF flag 
 		DMA2_Stream5->CR &= ~((1 << DMA_SxCR_TEIE_Pos) | (1 << DMA_SxCR_HTIE_Pos) | (1 << DMA_SxCR_TCIE_Pos));		// Disable interrupt
 		DMA2_Stream5->CR &= ~(1 << DMA_SxCR_EN_Pos);	// Disable DMA2_Stream5
 	}
 	
-	// Let's check Transfer complete (HTIIE)
+	// Let's check Half Transfer complete (HTIIE)
 	temp1 = DMA2->HISR & (1 << DMA_HISR_HTIF5_Pos);
 	temp2 = DMA2_Stream5->CR & (1 << DMA_SxCR_HTIE_Pos); 
 	if (temp1 && temp2)
@@ -421,9 +586,9 @@ void USART1_DMA_IRQHandling(USART_Handle_t *pUSARTHandle)
 		DMA2->HIFCR |= 1 << DMA_HIFCR_CTEIF5_Pos;		// writing 1 to the corresponding bit in the DMA_HIFCR register to clear the corresponding TCIF flag 
 		
 		// Transfer data again
-		if (pUSARTHandle->RxState == 1)
+		if (pUSARTHandle->RxState == USART_STATE_BUSY)
 		{
-			pUSARTHandle->RxState = 0;						// Clear the flag TxState to indicate that TX is free
+			pUSARTHandle->RxState = USART_STATE_IDLE;	// Clear the flag TxState to indicate that TX is free
 			USART_Read_DMA(pUSARTHandle, pUSARTHandle->pRxBuffer, pUSARTHandle->RxLen);
 		}
 	}

@@ -1,6 +1,14 @@
 #include "stm32f4xx_rtc.h"
 
-// Initialize RTC peripheral
+/**
+ * @brief  						- Initialize RTC peripheral.
+ *
+ * @note   						- None.
+ *
+ * @param  pRTCHandle 			- Pointer to an RTC_Handle_t structure that contains the configuration information for the RTC.
+ *
+ * @return 						- None
+ */
 void RTC_Init(RTC_Handle_t* pRTCHandle)
 {
 	// 1. Select LSE as clock source
@@ -66,6 +74,18 @@ void RTC_Init(RTC_Handle_t* pRTCHandle)
 	}
 }
 
+/**
+ * @brief  						- Set the time of calendar.
+ *
+ * @note   						- None.
+ *
+ * @param  pRTCHandle 			- Pointer to an RTC_Handle_t structure that contains the configuration information for the RTC.
+ * @param  hour 				- Hour value to set.
+ * @param  minute 				- Minute value to set.
+ * @param  second 				- Second value to set.
+ *
+ * @return 						- None
+ */
 void RTC_Set_Time(RTC_Handle_t* pRTCHandle, uint8_t hour, uint8_t minute, uint8_t second)
 {
 	pRTCHandle->time->hour = hour;
@@ -94,6 +114,19 @@ void RTC_Set_Time(RTC_Handle_t* pRTCHandle, uint8_t hour, uint8_t minute, uint8_
 	pRTCHandle->pRTCx->WPR = 0xFF;
 }
 
+/**
+ * @brief  						- Set the date of calendar.
+ *
+ * @note   						- None.
+ *
+ * @param  pRTCHandle 			- Pointer to an RTC_Handle_t structure that contains the configuration information for the RTC.
+ * @param  weekday 				- Weekday value to set.
+ * @param  day 					- Day value to set.
+ * @param  month 				- Month value to set.
+ * @param  year 				- Year value to set.
+ *
+ * @return 						- None
+ */
 void RTC_Set_Date(RTC_Handle_t* pRTCHandle, uint8_t weekday, uint8_t day, uint8_t month, uint8_t year)
 {
 	pRTCHandle->date->weekday = weekday;
@@ -124,9 +157,20 @@ void RTC_Set_Date(RTC_Handle_t* pRTCHandle, uint8_t weekday, uint8_t day, uint8_
 	pRTCHandle->pRTCx->WPR = 0xFF;
 }
 
-// Implememnt alarm function that allow processor to excute a task
-// If user pass the negative value to a argument, this corresponding time component 
-// to this argument will be ignored during the alarm time comparison.
+/**
+ * @brief  						- Set off the alarm time to execute a task at a scheduled time.
+ *
+ * @note   						- If user pass the negative value to a argument, this corresponding time component 
+ *                                to this argument will be ignored during the alarm time comparison.
+ *
+ * @param  pRTCHandle 			- Pointer to an RTC_Handle_t structure that contains the configuration information for the RTC.
+ * @param  weekday 				- Weekday to alarm (pass -1 to ignore).
+ * @param  hour 				- Hour to alarm (pass -1 to ignore).
+ * @param  minute 				- Minute to alarm (pass -1 to ignore).
+ * @param  second 				- Second to alarm (pass -1 to ignore).
+ *
+ * @return 						- None
+ */
 void RTC_Set_Alarm(RTC_Handle_t* pRTCHandle, int8_t weekday, int8_t hour, int8_t minute, int8_t second)
 {
 	uint32_t alarmTimeReg = 0;
@@ -198,6 +242,16 @@ void RTC_Set_Alarm(RTC_Handle_t* pRTCHandle, int8_t weekday, int8_t hour, int8_t
 	pRTCHandle->pRTCx->WPR = 0xFF;
 }
 
+/**
+ * @brief  						- Wake up the CPU after specified seconds.
+ *
+ * @note   						- None.
+ *
+ * @param  pRTCHandle 			- Pointer to an RTC_Handle_t structure that contains the configuration information for the RTC.
+ * @param  second 				- The number of seconds after which the CPU will be woken up.
+ *
+ * @return 						- None
+ */
 void RTC_Set_Wake_Up(RTC_Handle_t* pRTCHandle, uint16_t second)
 {
 	// Remove write-protection of RTC registers by writing "0xCA" 
@@ -232,7 +286,15 @@ void RTC_Set_Wake_Up(RTC_Handle_t* pRTCHandle, uint16_t second)
 	pRTCHandle->pRTCx->WPR = 0xFF;
 }
 
-// Choose LSE as clock source for RTC peripheral
+/**
+ * @brief  						- Choose LSE as clock source for RTC peripheral.
+ *
+ * @note   						- None.
+ *
+ * @param  None
+ *
+ * @return 						- None
+ */
 void RTC_Clock_Enable(void)
 {
 	// Enable clock for PWR
@@ -269,7 +331,15 @@ void RTC_Clock_Enable(void)
 	// so that RTC registers stay accessible for the rest of the program.
 }
 
-// Connecting RTC alarm interrupt to EXTI_17
+/**
+ * @brief  						- Enable Alarm mode in RTC.
+ *
+ * @note   						- Connects RTC alarm interrupt to EXTI_17.
+ *
+ * @param  None
+ *
+ * @return 						- None
+ */
 void RTC_Alarm_Enable(void)
 {	
 	// Configure EXTI_17 
@@ -283,7 +353,15 @@ void RTC_Alarm_Enable(void)
 	EXTI->PR |= (1 << EXTI_PR_PR17_Pos);			// Write 1 to clear pending interrupt
 }
 
-// Connecting RTC wake up interrupt to EXTI_22 and setting the value for wakeup timer register
+/**
+ * @brief  						- Enable Wakeup mode in RTC.
+ *
+ * @note   						- Connects RTC wake up interrupt to EXTI_22.
+ *
+ * @param  None
+ *
+ * @return 						- None
+ */
 void RTC_WakeUp_Enable(void)
 {			
 	// RTC wakeup interrupt is connected to EXTI Line 22 internally.
@@ -300,6 +378,15 @@ void RTC_WakeUp_Enable(void)
 	EXTI->PR |= (1 << EXTI_PR_PR22_Pos);			// Write 1 to clear pending interrupt
 }
 
+/**
+ * @brief  						- Interrupt handling for RTC Alarm mode.
+ *
+ * @note   						- None.
+ *
+ * @param  None
+ *
+ * @return 						- None
+ */
 void RTC_Alarm_IRQHandling(void)
 {
 	// Hardware sets the Alarm A flag (ALRAF) when the time/date registers 
@@ -319,6 +406,15 @@ void RTC_Alarm_IRQHandling(void)
 	EXTI->PR |= (1 << EXTI_PR_PR17_Pos);		// Write 1 to clear pending interrupt
 }
 
+/**
+ * @brief  						- Interrupt handling for RTC Wakeup mode.
+ *
+ * @note   						- None.
+ *
+ * @param  None
+ *
+ * @return 						- None
+ */
 void RTC_WKUP_IRQHandling(void)
 {
 	// This flag WUTF is set by hardware when the wake-up auto-reload counter reaches 0.
