@@ -16,7 +16,7 @@
 	10. Enable ADC1 converter by setting ADCON bit
 	11. Wait until ADC is active (i.e., wait until ADC_CR2_ADON bit in ADC1->CR2 is set by hardware)
 	
-	- Using the software to trigger one ADC conversion:
+	- Trigger one ADC conversion:
 	1. Software can start one ADC conversion by setting the ADC_CR2_SWSTART bit in the ADC1->CR2 register
 	NOTE: Only write this statement when triggering ADC conversion by software
 	2. Software has to wait the completion of ADC conversion by checking whether ADC_SR_EOC in the 

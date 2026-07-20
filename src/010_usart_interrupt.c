@@ -12,6 +12,8 @@
 #include <string.h>
 #include <stdio.h>
 
+extern void initialise_monitor_handles(void);
+
 USART_Handle_t USARTHandle;
 volatile uint8_t buffer[] = "Hello. This is a message from STM32!\r\n";
 volatile uint8_t rcvBuffer[100];
@@ -68,6 +70,7 @@ void USART1_IRQHandler(void)
 int main()
 {
 	/******************************Inits*************************/
+	initialise_monitor_handles();
 	// Select system clock (SYSCLK) USART clock source of USART1
 	enable_external_clock();
 	
@@ -84,13 +87,15 @@ int main()
 	NVIC_EnableIRQ(USART1_IRQn);
 
 	/****************************Loop*************************/
-	uint8_t rxState = 0;
+	uint8_t rxState;
+	USART_Read_IT(&USARTHandle, (uint8_t*)rcvBuffer, 100);
 	while(1)
 	{
-		if (rxState == 0)
+		rxState = USART_Get_State(&USARTHandle, USART_RX_MODE);
+		if (rxState == USART_STATE_IDLE)
 		{
-			USART_Write(USART1, (uint8_t*)rcvBuffer, strlen((char*)rcvBuffer));
+			printf("Received data: %s", (char*)rcvBuffer);
+			USART_Read_IT(&USARTHandle, (uint8_t*)rcvBuffer, 100);
 		}
-		rxState = USART_Read_IT(&USARTHandle, (uint8_t*)rcvBuffer, 100);
 	}
 }

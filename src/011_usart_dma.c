@@ -12,6 +12,8 @@
 #include "utils.h" 				// Call enable_external_clock() function
 #include <stdio.h>
 
+extern void initialise_monitor_handles(void);
+
 #define MAX_BUFFER 		100UL
 volatile uint8_t buffer[] = "Hello. This is a message from STM32!\r\n";
 volatile uint8_t rcvBuffer[MAX_BUFFER];
@@ -57,7 +59,7 @@ void USART1_Init()
 	USARTHandle.USARTx = USART1;
 	USARTHandle.config.baudrate = 9600;
 	USARTHandle.config.oversampling8 = 0;
-	USARTHandle.config.frequency = 25000000UL;
+	USARTHandle.config.frequency = 8000000UL;
 	USART_Init(&USARTHandle);
 	USART1_DMA_Init(&USARTHandle);
 }
@@ -83,6 +85,7 @@ void DMA2_Stream5_IRQHandler(void)
 int main()
 {
 	/******************************Inits*************************/
+	initialise_monitor_handles();
 	// Select system clock (SYSCLK) USART clock source of USART1
 	enable_external_clock();
 	
@@ -105,20 +108,15 @@ int main()
 	NVIC_EnableIRQ(DMA2_Stream5_IRQn);
 	
 	/****************************Loop*************************/
-	uint8_t rxState = 0, txState = 0;
+	uint8_t txState, rxState;
+	USART_Read_DMA(&USARTHandle, (uint8_t*)rcvBuffer, MAX_BUFFER);
 	while(1)
 	{
-		if (txState == 0)
+		rxState = USART_Get_State(&USARTHandle, USART_RX_MODE);
+		if (rxState == USART_STATE_IDLE)
 		{
-			USART_Write_DMA(&USARTHandle, (uint8_t*)buffer, strlen((char*)buffer));
-			delay(1000);
-		}
-		/*
-		if (rxState == 0)
-		{
+			printf("Received data: %s", (char*)rcvBuffer);
 			USART_Read_DMA(&USARTHandle, (uint8_t*)rcvBuffer, MAX_BUFFER);
 		}
-		// rxState = USART_Read_DMA(&USARTHandle, (uint8_t*)rcvBuffer, MAX_BUFFER);
-		*/
 	}
 }

@@ -78,8 +78,6 @@ void GPIOUSART_Init()
 	
 	// No pull-up, pull-down
 	GPIOB->PUPDR &= ~((0x03 << 12) | (0x03 << 14));
-	
-	/***********************GPIO Initialization for USART 4*********************/
 }
 
 void USART1_Init()
